@@ -146,14 +146,21 @@ export function drawFight(ctx, state) {
   const dir = fight.jump > 0 ? -1 : (Math.sin(state.time * 1.7) > 0 ? -1 : 1);
 
   // Shadow first, so the fish reads as being in the water, not on it.
-  ctx.fillStyle = "rgba(10,18,36,0.4)";
+  ctx.fillStyle = "rgba(10,18,36,0.22)";
   ctx.beginPath();
-  ctx.ellipse(fight.fishX, VIEW.waterY + 52, len * 0.55, 13, 0, 0, Math.PI * 2);
+  ctx.ellipse(fight.fishX, VIEW.waterY + 52, len * 0.44, 9, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  drawLine(ctx, state, fight.fishX + dir * len * 0.5, fight.fishY - 4, fight.tension);
-
   const tilt = fight.jump > 0 ? Math.cos(fight.jump * Math.PI) * -0.7 : Math.sin(state.time * 6) * 0.14;
+  // The line ends exactly at the mouth: the nose point of the fish body,
+  // carried through the same facing flip and leap rotation the fish is
+  // drawn with, so line and mouth meet at every angle.
+  const noseLocalX = dir * len * 0.49;
+  const noseLocalY = -2;
+  const rot = tilt * dir;
+  const mouthX = fight.fishX + noseLocalX * Math.cos(rot) - noseLocalY * Math.sin(rot);
+  const mouthY = fight.fishY + noseLocalX * Math.sin(rot) + noseLocalY * Math.cos(rot);
+  drawLine(ctx, state, mouthX, mouthY, fight.tension);
   ctx.save();
   ctx.translate(fight.fishX, fight.fishY);
   ctx.rotate(tilt * dir);

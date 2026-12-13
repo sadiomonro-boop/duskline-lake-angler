@@ -244,7 +244,7 @@ function draw() {
   if (state.cast.phase === "fight") drawFight(ctx, state);
   drawSplashes(ctx, state.drops);
   drawTopBar(ctx, state);
-  if (state.cast.phase === "aim" || state.cast.phase === "charging") drawSpotPicker(ctx, state);
+  if (["aim", "charging", "caught"].includes(state.cast.phase)) drawSpotPicker(ctx, state);
   drawPowerMeter(ctx, state);
   drawTensionMeter(ctx, state);
   drawLedgerRail(ctx, state);
@@ -267,47 +267,72 @@ function frame(now) {
 
 // --- Staged scenes for screenshots: real game states, set up deterministically
 // via ?scene=cover|bite|fight|shop so the maker can photograph the game.
-function seedLedger() {
-  const picks = [
-    ["reed-darter", 0.62, "Reed Beds", "Dawn"],
-    ["ember-perch", 1.18, "Open Shallows", "Golden Hour"],
-    ["lantern-trout", 1.74, "Deep Drop-off", "Dusk"],
-    ["mossback-carp", 3.1, "Open Shallows", "Golden Hour"],
-    ["violet-pike", 2.36, "Deep Drop-off", "Dusk"],
-    ["ember-perch", 0.94, "Open Shallows", "Dusk"],
-    ["lantern-trout", 2.05, "Deep Drop-off", "Dusk"],
-  ];
+function seedLedger(picks, purse) {
   for (const [id, weightKg, spotName, phaseName] of picks) {
     const species = speciesById(id);
     const value = Math.round(weightKg * species.valuePerKg * 100) / 100;
     recordCatch(state, { species, weightKg, value }, phaseName, spotName);
   }
-  state.ledger.purse = 64.2;
+  state.ledger.purse = purse;
 }
+
+const MIDDAY_LEDGER = [
+  ["reed-darter", 0.62, "Reed Beds", "Dawn"],
+  ["ember-perch", 1.18, "Open Shallows", "Golden Hour"],
+  ["lantern-trout", 1.74, "Deep Drop-off", "Dusk"],
+  ["mossback-carp", 3.1, "Open Shallows", "Golden Hour"],
+  ["violet-pike", 2.36, "Deep Drop-off", "Dusk"],
+  ["ember-perch", 0.94, "Open Shallows", "Dusk"],
+  ["lantern-trout", 2.05, "Deep Drop-off", "Dusk"],
+];
 
 function stageScene(name) {
   state.staged = true; // frozen photograph: no pause veil over the frame
-  seedLedger();
-  state.gear = { rod: 1, line: 1, lure: 1 };
-  state.day.elapsed = 104; // golden hour, warm light on the water
-  state.day.phaseIndex = 2;
   state.time = 42;
   const cast = state.cast;
-  cast.spotIndex = 2;
 
   if (name === "bite") {
+    // Early morning, first fish of the day, basic tackle, Reed Beds.
+    seedLedger([
+      ["glass-minnow", 0.24, "Reed Beds", "Dawn"],
+      ["reed-darter", 0.51, "Reed Beds", "Dawn"],
+    ], 23.55);
+    state.gear = { rod: 0, line: 0, lure: 0 };
+    state.day.elapsed = 14;
+    state.day.phaseIndex = 0;
+    cast.spotIndex = 0;
     cast.phase = "bite";
-    cast.bobberX = 795;
+    cast.bobberX = 408;
     cast.bobberDip = 15;
     cast.biteWindow = 0.8;
-    cast.approaching = { x: 760, dir: 1 };
-    cast.hooked = { species: speciesById("violet-pike"), weightKg: 2.4, value: 81.6 };
-    setMessage(cast, "REAL BITE — the bobber plunged red! Hook it NOW (Space / click)!", 99);
+    cast.approaching = { x: 368, dir: 1 };
+    cast.hooked = { species: speciesById("reed-darter"), weightKg: 0.68, value: 12.24 };
+    setMessage(cast, "Pale dip = nibble, ignore it. THIS deep red plunge = REAL BITE — hook NOW!", 99);
   } else if (name === "shop") {
-    cast.phase = "aim";
-    cast.power = 0.55;
-    setMessage(cast, "Earnings spent on gear change the fishing — rod, line, lure.", 99);
+    // Dusk, upgraded tackle, and the trophy catch card over the scene,
+    // with the spot picker, log and shop still in frame.
+    seedLedger([
+      ...MIDDAY_LEDGER,
+      ["dusk-catfish", 4.42, "Deep Drop-off", "Dusk"],
+      ["golden-bellfish", 1.86, "Deep Drop-off", "Dusk"],
+    ], 118.4);
+    state.gear = { rod: 2, line: 1, lure: 2 };
+    state.day.elapsed = 146;
+    state.day.phaseIndex = 3;
+    cast.spotIndex = 2;
+    cast.phase = "caught";
+    const trophy = speciesById("golden-bellfish");
+    state.catchCard = {
+      caught: { species: trophy, weightKg: 1.86, value: 176.7 },
+      age: 1,
+    };
+    setMessage(cast, "The Golden Bellfish — day earnings spent on gear made this catch possible.", 99);
   } else if (name === "fight") {
+    seedLedger(MIDDAY_LEDGER, 64.2);
+    state.gear = { rod: 1, line: 1, lure: 1 };
+    state.day.elapsed = 104;
+    state.day.phaseIndex = 2;
+    cast.spotIndex = 2;
     // Mid-fight: a heavy Violet Pike running hard, needle in the orange.
     cast.phase = "fight";
     cast.bobberX = 795;
@@ -321,10 +346,15 @@ function stageScene(name) {
     state.fight.fishY = VIEW.waterY - 38;
     state.rodBend = 0.88;
     state.addRipple(668, 88);
-    state.addSplash(668, 20, 210);
+    state.addSplash(668, 30, 240);
     state.paused = true;
     setMessage(cast, "Violet Pike is running — EASE OFF the reel or the line snaps!", 99);
   } else { // cover: a Lantern Trout leaping on the line, tension in the green
+    seedLedger(MIDDAY_LEDGER, 64.2);
+    state.gear = { rod: 1, line: 1, lure: 1 };
+    state.day.elapsed = 104; // golden hour, warm light on the water
+    state.day.phaseIndex = 2;
+    cast.spotIndex = 2;
     cast.phase = "fight";
     cast.bobberX = 795;
     cast.hooked = { species: speciesById("lantern-trout"), weightKg: 2.31, value: 69.3 };
@@ -337,12 +367,18 @@ function stageScene(name) {
     state.fight.fishY = VIEW.waterY - 92;
     state.rodBend = 0.64;
     state.addRipple(612, 80);
-    state.addSplash(612, 16, 170);
+    state.addSplash(612, 30, 230);
     // Freeze the staged instant so the photograph is exact.
     state.paused = true;
     setMessage(cast, "Lantern Trout on the line — feather the reel, keep tension in the green!", 99);
   }
   if (name === "bite" || name === "shop") state.paused = true;
+  // Age the splash droplets a quarter second so they hang in the air
+  // under the leaping fish instead of sitting on the surface line.
+  for (const drop of state.drops) {
+    drop.x += drop.vx * 0.25;
+    drop.y += drop.vy * 0.25 + 0.5 * 520 * 0.25 * 0.25;
+  }
 }
 
 if (stagedScene) {

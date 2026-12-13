@@ -237,9 +237,9 @@ export function drawBobberAndLure(ctx, state) {
     ctx.ellipse(cast.bobberX, VIEW.waterY + 3, ringR, ringR * 0.26, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.fillStyle = "#ff5040";
-    ctx.font = "bold 30px Georgia, serif";
+    ctx.font = "bold 44px Georgia, serif";
     ctx.textAlign = "center";
-    ctx.fillText("!", cast.bobberX, bobY - 30);
+    ctx.fillText("!", cast.bobberX, bobY - 34);
   }
   ctx.save();
   ctx.beginPath();

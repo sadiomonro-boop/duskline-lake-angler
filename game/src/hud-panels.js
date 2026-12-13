@@ -140,7 +140,7 @@ export function drawCatchCard(ctx, state) {
   const { caught } = card;
   const w = 470, h = 252;
   const x = (VIEW.sceneRight - w) / 2;
-  const y = 168 + Math.sin(Math.min(1, card.age * 3) * Math.PI * 0.5) * -8;
+  const y = 198 + Math.sin(Math.min(1, card.age * 3) * Math.PI * 0.5) * -8;
   ctx.fillStyle = "rgba(16,24,48,0.94)";
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, 18);
